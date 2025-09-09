@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Professional Resume Builder</title>
+    <style>
+        body {
+            font-family: var(--font-family, Arial, sans-serif);
+            background: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            transition: background 0.3s, color 0.3s, font-family 0.3s;
+        }
+        :root {
+            --bg-color: #f4f4f4;
+            --text-color: #333;
+            --form-bg: #fff;
+        }
+        .dark {
+            --bg-color: #222;
+            --text-color: #f4f4f4;
+            --form-bg: #333;
+        }
+        .colorful {
+            --bg-color: #fff0f5;
+            --text-color: #4b0082;
+            --form-bg: #ffe4e1;
+        }
+        h1 {
+            text-align: center;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+        .theme-font-controls {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .theme-font-controls select, .theme-font-controls button {
+            margin: 5px;
+            padding: 8px;
+            font-size: 1em;
+        }
+        form {
+            max-width: 600px;
+            margin: auto;
+            background: var(--form-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            background: #007bff;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        #resume-preview {
+            max-width: 600px;
+            margin: 20px auto;
+            background: var(--form-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+            form, #resume-preview {
+                margin: 10px;
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Professional Resume Builder</h1>
+
+    <div class="theme-font-controls">
+        <button onclick="toggleTheme()">Toggle Theme</button>
+        <select id="font-select" onchange="changeFont()">
+            <option value="Arial, sans-serif">Arial</option>
+            <option value="Georgia, serif">Georgia</option>
+            <option value="'Courier New', monospace">Courier New</option>
+            <option value="'Times New Roman', serif">Times New Roman</option>
+            <option value="Verdana, sans-serif">Verdana</option>
+        </select>
+        <select id="template-select">
+            <option value="template1">Classic</option>
+            <option value="template2">Modern</option>
+        </select>
+    </div>
+
+    <form id="resume-form">
+        <div class="form-group">
+            <label for="name">Full Name *</label>
+            <input type="text" id="name" placeholder="John Doe" required />
+        </div>
+        <div class="form-group">
+            <label for="email">Email *</label>
+            <input type="email" id="email" placeholder="john@example.com" required />
+        </div>
+        <div class="form-group">
+            <label for="phone">Phone *</label>
+            <input type="text" id="phone" placeholder="+1 234 567 8900" required />
+        </div>
+        <div class="form-group">
+            <label for="address">Address</label>
+            <textarea id="address" rows="2" placeholder="123 Street, City, Country"></textarea>
+        </div>
+        <div class="form-group">
+            <label for="education">Education</label>
+            <textarea id="education" rows="3" placeholder="B.Tech in Computer Science, XYZ University"></textarea>
+            <button type="button" onclick="suggest('education')">Suggest</button>
+        </div>
+        <div class="form-group">
+            <label for="skills">Skills</label>
+            <textarea id="skills" rows="3" placeholder="JavaScript, Python, Problem Solving"></textarea>
+            <button type="button" onclick="suggest('skills')">Suggest</button>
+        </div>
+        <div class="form-group">
+            <label for="hobbies">Hobbies</label>
+            <textarea id="hobbies" rows="2" placeholder="Reading, Traveling"></textarea>
+            <button type="button" onclick="suggest('hobbies')">Suggest</button>
+        </div>
+        <div class="form-group">
+            <label for="about">About Me</label>
+            <textarea id="about" rows="3" placeholder="Write something about yourself"></textarea>
+            <button type="button" onclick="suggest('about')">Suggest</button>
+        </div>
+        <button type="button" onclick="generateResume()">Generate Resume PDF</button>
+    </form>
+
+    <div id="resume-preview"></div>
+
+    <!-- jsPDF Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+        const { jsPDF } = window.jspdf;
+
+        const suggestions = {
+            education: "B.Tech in Computer Science, ABC University (2022 - Present)",
+            skills: "JavaScript, Python, React, Communication, Problem Solving",
+            hobbies: "Reading books, Exploring new technologies, Traveling, Playing badminton",
+            about: "Passionate learner eager to build innovative solutions and enhance skills in software development."
+        };
+
+        window.onload = function() {
+            const fields = ['name','email','phone','address','education','skills','hobbies','about'];
+            fields.forEach(field => {
+                const value = localStorage.getItem(field);
+                if(value) document.getElementById(field).value = value;
+            });
+            const theme = localStorage.getItem('theme');
+            if(theme) document.body.classList.add(theme);
+
+            const font = localStorage.getItem('font');
+            if(font) {
+                document.getElementById('font-select').value = font;
+                document.body.style.setProperty('--font-family', font);
+            }
+        };
+
+        function toggleTheme() {
+            if(document.body.classList.contains('dark')) {
+                document.body.classList.remove('dark');
+                document.body.classList.add('colorful');
+                localStorage.setItem('theme', 'colorful');
+            } else if(document.body.classList.contains('colorful')) {
+                document.body.classList.remove('colorful');
+                document.body.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.body.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        function changeFont() {
+            const font = document.getElementById('font-select').value;
+            document.body.style.setProperty('--font-family', font);
+            localStorage.setItem('font', font);
+        }
+
+        function suggest(field) {
+            document.getElementById(field).value = suggestions[field];
+        }
+
+        function generateResume() {
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+
+            if(!name || !email || !phone){
+                alert('Please fill all required fields.');
+                return;
+            }
+
+            const address = document.getElementById('address').value.trim();
+            const education = document.getElementById('education').value.trim();
+            const skills = document.getElementById('skills').value.trim();
+            const hobbies = document.getElementById('hobbies').value.trim();
+            const about = document.getElementById('about').value.trim();
+            const template = document.getElementById('template-select').value;
+
+            // Save to local storage
+            localStorage.setItem('name', name);
+            localStorage.setItem('email', email);
+            localStorage.setItem('phone', phone);
+            localStorage.setItem('address', address);
+            localStorage.setItem('education', education);
+            localStorage.setItem('skills', skills);
+            localStorage.setItem('hobbies', hobbies);
+            localStorage.setItem('about', about);
+
+            // Preview
+            const preview = document.getElementById('resume-preview');
+            preview.innerHTML = `
+                <h2>${name}</h2>
+                <p><strong>Email:</strong> ${email}</p>
+                <p><strong>Phone:</strong> ${phone}</p>
+                <p><strong>Address:</strong> ${address}</p>
+                <p><strong>Education:</strong> ${education}</p>
+                <p><strong>Skills:</strong> ${skills}</p>
+                <p><strong>Hobbies:</strong> ${hobbies}</p>
+                <p><strong>About Me:</strong> ${about}</p>
+            `;
+
+            // Generate PDF
+            const doc = new jsPDF();
+            let y = 10;
+            doc.setFontSize(22);
+            doc.text(name, 10, y);
+            y += 10;
+            doc.setFontSize(12);
+            doc.text(`Email: ${email}`, 10, y);
+            y += 8;
+            doc.text(`Phone: ${phone}`, 10, y);
+            y += 8;
+            doc.text(`Address: ${address}`, 10, y);
+            y += 8;
+            doc.text(`Education: ${education}`, 10, y);
+            y += 8;
+            doc.text(`Skills: ${skills}`, 10, y);
+            y += 8;
+            doc.text(`Hobbies: ${hobbies}`, 10, y);
+            y += 8;
+            doc.text(`About Me: ${about}`, 10, y);
+
+            doc.save("resume.pdf");
+        }
+    </script>
+</body>
+</html>
